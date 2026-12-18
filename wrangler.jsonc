@@ -1,0 +1,38 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "jobber-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // nodejs_compat: the MCP handler uses AsyncLocalStorage.
+  // global_fetch_strictly_public: required by workers-oauth-provider when CIMD is enabled.
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+
+  // The server is reachable only at the address you choose here. SETUP.md, step 1.
+  "workers_dev": false,
+  "preview_urls": false,
+  // "routes": [{ "pattern": "jobber.example.com", "custom_domain": true }],
+
+  // Keeps the one line per tool call searchable in the Cloudflare dashboard.
+  "observability": { "enabled": true },
+
+  // Encrypted Jobber tokens, proposals, sessions and the activity log.
+  "durable_objects": { "bindings": [{ "name": "VAULT", "class_name": "JobberVault" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["JobberVault"] }],
+
+  // Storage for Claude's own sign-in (workers-oauth-provider).
+  // Create with: npx wrangler kv namespace create OAUTH_KV   then paste the id here.
+  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "REPLACE_WITH_YOUR_KV_ID" }],
+
+  // 60 calls per minute per person.
+  "ratelimits": [{ "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } }],
+
+  // Settings that are not secret. The Google and Jobber client ids and secrets, and
+  // TOKEN_ENCRYPTION_KEY, are set with `wrangler secret put`, never here.
+  "vars": {
+    "ALLOWED_EMAILS": "",
+    "APPROVER_EMAILS": "",
+    "TIMEZONE": "",
+    "JOBBER_API_VERSION": "2026-11-26",
+    "CHANGES_ENABLED": "false"
+  }
+}
